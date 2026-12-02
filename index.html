@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400;600;800&display=swap">
+<title>Pebble's Code Trail</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout concept: a toy-box game. Chunky ink outlines, flat colour blocks, a sunny meadow board.
+   Home = map of worlds. Level = board on the left, blocks and plan on the right (stacked on phones). */
+:root {
+  --sky: #cdeeff;
+  --ink: #1d2a4a;
+  --ink-soft: #52618a;
+  --paper: #ffffff;
+  --paper-2: #f2f7ff;
+  --line: #b9cdee;
+  --grass-a: #a9e384;
+  --grass-b: #9bda76;
+  --sun: #ffc928;
+  --pebble: #ff6f61;
+  --move: #0e9f91;
+  --turn: #e07b12;
+  --loop: #7a5af5;
+  --cond: #e0407f;
+  --good: #23a455;
+  --bad: #e5484d;
+  --font: "Shantell Sans", Verdana, serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.35;
+  padding-block: 14px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+svg { display: block; }
+.app { max-width: 1120px; margin: 0 auto; min-width: 0; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 8px 18px; border-radius: 999px;
+  background: var(--paper); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink);
+  font-weight: 800; user-select: none; -webkit-user-select: none;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.btn.primary { background: var(--sun); }
+.btn.round { width: 48px; padding: 0; }
+.btn[disabled] { opacity: .45; cursor: default; }
+
+/* ---------- home ---------- */
+.hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; padding: 8px 0 22px; }
+.hero h1 { font-size: clamp(32px, 6vw, 54px); font-weight: 800; line-height: 1.05; }
+.hero .sub { margin-top: 8px; font-size: 19px; color: var(--ink-soft); max-width: 34em; }
+.heroBtns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+@media (max-width: 560px) { .hero { grid-template-columns: 1fr; justify-items: start; } }
+
+.world, .mode, .grown {
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 26px; box-shadow: 0 6px 0 var(--ink);
+  padding: 16px 18px 18px; margin-bottom: 20px;
+}
+.world header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 12px; }
+.world h2, .mode h2 { font-size: 24px; font-weight: 800; }
+.world .chip { display: inline-block; width: 16px; height: 16px; border-radius: 6px; border: 3px solid var(--ink); background: var(--wc); margin-right: 8px; vertical-align: -1px; }
+.world p, .mode p { color: var(--ink-soft); }
+.lvls { display: flex; flex-wrap: wrap; gap: 12px; }
+.lv {
+  position: relative; width: 72px; height: 78px; border-radius: 20px; border: 3px solid var(--ink);
+  background: var(--wc); color: #fff; box-shadow: 0 4px 0 var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 8px; gap: 2px;
+}
+.lv b { font-size: 26px; font-weight: 600; line-height: 1.1; text-shadow: 0 2px 0 rgba(29,42,74,.35); }
+.lv:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.lv.next { outline: 4px solid var(--sun); outline-offset: 3px; }
+.lv .nm { position: absolute; bottom: -2px; }
+.starrow { display: flex; gap: 1px; }
+.starrow svg { width: 16px; height: 16px; fill: rgba(29,42,74,.28); }
+.starrow svg.on { fill: var(--sun); stroke: var(--ink); stroke-width: 1.6; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 20px; margin-bottom: 20px; }
+.duo .mode { margin: 0; display: grid; gap: 12px; align-content: start; }
+.mode .btn { justify-self: start; }
+.mode .lvls .lv { width: 64px; height: 70px; }
+.grown summary { cursor: pointer; font-weight: 800; font-size: 19px; }
+.grown ul { margin: 10px 0 12px; padding-left: 22px; color: var(--ink-soft); display: grid; gap: 6px; }
+.grown .row2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.grown small { color: var(--ink-soft); }
+
+/* ---------- level ---------- */
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.top h2 { font-size: clamp(20px, 4vw, 28px); font-weight: 800; flex: 1 1 140px; min-width: 0; }
+.play { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .play { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; } }
+.col { display: grid; gap: 14px; min-width: 0; }
+
+.say {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 22px; padding: 10px 12px; box-shadow: 0 4px 0 var(--ink);
+}
+.say .goal { font-weight: 800; font-size: 18px; }
+.say .tip { color: var(--ink-soft); font-size: 16px; margin-top: 2px; }
+.say.warn { background: #fff1ef; }
+.say.good { background: #e6f9ec; }
+.say.hintbox { background: #fff8d6; }
+
+.boardwrap { background: var(--paper); border: 3px solid var(--ink); border-radius: 26px; padding: 8px; box-shadow: 0 6px 0 var(--ink); }
+#board { width: 100%; height: auto; max-height: 62vh; border-radius: 18px; touch-action: manipulation; }
+.pebble.cheer .pin { animation: hop .5s ease-in-out 3; }
+.pebble.shake .pin { animation: shake .35s linear 2; }
+.taken { animation: pop .4s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+@keyframes pop { 0% { transform: scale(1); opacity: 1; } 60% { transform: scale(1.6); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
+@keyframes hop { 0%, 100% { translate: 0 0; } 50% { translate: 0 -14px; } }
+@keyframes shake { 0%, 100% { translate: 0 0; } 25% { translate: -5px 0; } 75% { translate: 5px 0; } }
+
+.palette { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; background: var(--paper); border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 4px 0 var(--ink); }
+.palette.trash { background: #ffe3e1; }
+.palette .lab { width: 100%; font-weight: 800; font-size: 15px; color: var(--ink-soft); }
+.blk { color: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); font-weight: 800; position: relative; min-width: 0; }
+.blk.move { background: var(--move); }
+.blk.turn { background: var(--turn); }
+.blk.loop { background: var(--loop); }
+.blk.cond { background: var(--cond); }
+.blk.paint { background: var(--c); }
+.pal { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; min-height: 52px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.pal.paint { padding: 8px; width: 52px; justify-content: center; }
+.pal.nudge { animation: nudge 1s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.ico svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.paint .ico svg { stroke: #fff; filter: drop-shadow(0 1px 0 rgba(29,42,74,.5)); }
+
+.progwrap { background: var(--paper); border: 3px solid var(--ink); border-radius: 22px; padding: 12px; box-shadow: 0 4px 0 var(--ink); }
+.proghead { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 800; margin-bottom: 8px; flex-wrap: wrap; }
+.pips { display: flex; gap: 4px; flex-wrap: wrap; }
+.pip { width: 14px; height: 14px; border-radius: 5px; border: 2.5px solid var(--ink); background: #fff; }
+.pip.on { background: var(--sun); }
+.zone { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; min-height: 56px; padding: 8px; border-radius: 14px; min-width: 0; }
+.zone.root { min-height: 132px; background: var(--paper-2); border: 3px dashed var(--line); align-content: flex-start; }
+.zone.empty::before { content: attr(data-ph); color: var(--ink-soft); font-size: 15px; padding: 6px 4px; max-width: 18em; }
+.zone.active { outline: 4px solid var(--sun); outline-offset: 1px; }
+.zone.over { background: #fff6cf; }
+.blk.hasbody { display: flex; flex-direction: column; }
+.blk.hasbody > .zone { margin: 0 8px 8px; background: rgba(255,255,255,.26); border: 3px dashed rgba(255,255,255,.75); min-width: 150px; }
+.blk.hasbody > .zone.empty::before { color: #fff; }
+.row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 8px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; flex-wrap: wrap; }
+.row .lbl { white-space: nowrap; }
+.step { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.95); color: var(--ink); border-radius: 999px; padding: 2px; border: 2px solid var(--ink); }
+.step b { min-width: 1.4em; text-align: center; font-size: 18px; }
+.mini { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 800; font-size: 20px; line-height: 1; display: grid; place-items: center; }
+.x { width: 28px; height: 28px; border-radius: 50%; background: rgba(29,42,74,.55); color: #fff; font-size: 19px; line-height: 1; display: grid; place-items: center; margin-left: auto; }
+.badge { background: #fff; color: var(--ink); border-radius: 999px; padding: 0 8px; font-size: 14px; min-height: 22px; line-height: 22px; border: 2px solid var(--ink); }
+.badge:empty { display: none; }
+.badge.yes { background: #c9f5d6; }
+.badge.no { background: #ffe0dd; }
+.live { outline: 5px solid var(--sun); outline-offset: 2px; z-index: 2; }
+.lifted { opacity: .35; }
+.ghost { position: fixed; z-index: 1000; pointer-events: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; transform: translate(-50%, -60%) rotate(-3deg); box-shadow: 0 12px 22px rgba(29,42,74,.3), 0 4px 0 var(--ink); }
+.ins { position: fixed; z-index: 999; width: 6px; border-radius: 3px; background: var(--ink); pointer-events: none; box-shadow: 0 0 0 2px #fff; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.go { background: var(--good); color: #fff; font-size: 26px; padding: 8px 30px 8px 22px; min-height: 60px; }
+.go svg { width: 28px; height: 28px; fill: #fff; stroke: #fff; }
+.go.stop { background: var(--bad); }
+.go.nudge { animation: nudge 1s ease-in-out infinite; }
+.lock .palette, .lock .progwrap { pointer-events: none; }
+.btn.pulse { animation: nudge 1s ease-in-out infinite; background: #fff3b0; }
+
+/* Little Explorer: bigger, no reading needed */
+.little .pal { padding: 14px 20px; min-height: 88px; border-radius: 24px; }
+.little .pal .lbl, .little .row .lbl { display: none; }
+.little .ico svg { width: 50px; height: 50px; stroke-width: 3.2; }
+.little .row { padding: 10px 12px; }
+.little .zone.root { min-height: 150px; }
+.little .go { font-size: 32px; min-height: 76px; padding: 8px 40px 8px 30px; }
+.little .go svg { width: 38px; height: 38px; }
+.little .say .goal { font-size: 20px; }
+.little .pips, .little .proghead .nm { display: none; }
+
+/* ---------- modal + confetti ---------- */
+.modal { position: fixed; inset: 0; z-index: 60; background: rgba(29,42,74,.55); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.card { background: var(--paper); border: 4px solid var(--ink); border-radius: 30px; box-shadow: 0 8px 0 var(--ink); padding: 22px; width: min(100%, 420px); text-align: center; display: grid; gap: 14px; justify-items: center; }
+.card h2 { font-size: 32px; font-weight: 800; }
+.card .big { display: flex; gap: 8px; }
+.card .big svg { width: 62px; height: 62px; fill: #dbe5f7; stroke: var(--ink); stroke-width: 1.6; }
+.card .big svg.on { fill: var(--sun); animation: pop2 .5s ease-out both; }
+.card .big svg.on:nth-child(2) { animation-delay: .2s; }
+.card .big svg.on:nth-child(3) { animation-delay: .4s; }
+@keyframes pop2 { 0% { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.25) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+.card .acts { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.conf { position: fixed; top: -20px; width: 10px; height: 16px; z-index: 70; pointer-events: none; animation: fall 2.4s ease-in forwards; }
+@keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(720deg); } }
+.hidden { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  .conf { display: none; }
+}
+</style>
+
+<div class="app" id="app"></div>
+
+<script>
+var Engine = (function () {
+  var DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N, E, S, W
+
+  function parse(L) {
+    var rows = L.grid, h = rows.length, w = rows[0].length;
+    var g = { w: w, h: h, rock: {}, gems: {}, gemCount: 0, start: null, goal: null };
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var c = rows[y].charAt(x), k = x + ',' + y;
+        if (c === '#') g.rock[k] = 1;
+        else if (c === 'g') { g.gems[k] = 1; g.gemCount++; }
+        else if (c === 'P') g.start = { x: x, y: y };
+        else if (c === 'F') g.goal = { x: x, y: y };
+      }
+    }
+    return g;
+  }
+
+  function count(list) {
+    var s = 0;
+    for (var i = 0; i < list.length; i++) s += size(list[i]);
+    return s;
+  }
+  function size(b) { return 1 + (b.body ? count(b.body) : 0); }
+
+  function simulate(L, prog) {
+    var g = parse(L);
+    var x = g.start.x, y = g.start.y, d = L.dir;
+    var steps = 0, stop = null, why = null, got = {}, gotN = 0, ev = [];
+    var color = L.free ? '#3b82f6' : null;
+
+    function blockedAt(nx, ny) {
+      if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) return 'edge';
+      if (g.rock[nx + ',' + ny]) return 'rock';
+      return null;
+    }
+    function push(kind, id, extra) {
+      var e = { kind: kind, id: id, x: x, y: y, d: d, got: gotN };
+      if (extra) for (var k in extra) e[k] = extra[k];
+      ev.push(e);
+    }
+    push('start', null, { paint: L.free ? { x: x, y: y, c: color } : null });
+
+    function run(list) {
+      for (var i = 0; i < list.length; i++) {
+        if (stop) return;
+        var b = list[i];
+        if (++steps > 800) { stop = 'toolong'; return; }
+        if (b.t === 'fwd') {
+          var nx = x + DIRS[d][0], ny = y + DIRS[d][1], bl = blockedAt(nx, ny);
+          if (bl) { push('bump', b.id, { why: bl }); stop = 'bump'; why = bl; return; }
+          x = nx; y = ny;
+          var k = x + ',' + y;
+          if (g.gems[k] && !got[k]) { got[k] = 1; gotN++; }
+          push('fwd', b.id, { paint: L.free ? { x: x, y: y, c: color } : null });
+        } else if (b.t === 'left') {
+          d = (d + 3) % 4; push('left', b.id);
+        } else if (b.t === 'right') {
+          d = (d + 1) % 4; push('right', b.id);
+        } else if (b.t === 'color') {
+          color = b.c; push('color', b.id, { c: color });
+        } else if (b.t === 'repeat') {
+          for (var r = 0; r < b.n; r++) {
+            push('loop', b.id, { i: r + 1, n: b.n });
+            run(b.body);
+            if (stop) return;
+          }
+        } else if (b.t === 'ifwall') {
+          var c = !!blockedAt(x + DIRS[d][0], y + DIRS[d][1]);
+          push('if', b.id, { cond: c });
+          if (c) run(b.body);
+        }
+      }
+    }
+    run(prog);
+
+    var result;
+    if (!prog.length) result = 'empty';
+    else if (stop === 'bump') result = 'bump';
+    else if (stop === 'toolong') result = 'toolong';
+    else if (L.free) result = 'done';
+    else if (x === g.goal.x && y === g.goal.y) result = gotN === g.gemCount ? 'win' : 'gems';
+    else result = 'short';
+    return { events: ev, result: result, why: why, missing: g.gemCount - gotN, end: { x: x, y: y, d: d } };
+  }
+
+  // Enumerate every program of an exact total block count (used by the solver only).
+  function enumLists(total, types, cb) {
+    var simple = [], rep = false, iff = false;
+    types.forEach(function (t) {
+      if (t === 'fwd' || t === 'left' || t === 'right') simple.push(t);
+      else if (t === 'repeat') rep = true;
+      else if (t === 'ifwall') iff = true;
+    });
+    function lists(n, acc, done) {
+      if (n === 0) { done(acc); return; }
+      for (var s = 1; s <= n; s++) {
+        (function (s) {
+          blocks(s, function (b) { lists(n - s, acc.concat([b]), done); });
+        })(s);
+      }
+    }
+    function blocks(s, emit) {
+      if (s === 1) { simple.forEach(function (t) { emit({ t: t }); }); return; }
+      if (rep) lists(s - 1, [], function (body) { for (var n = 2; n <= 9; n++) emit({ t: 'repeat', n: n, body: body }); });
+      if (iff) lists(s - 1, [], function (body) { emit({ t: 'ifwall', body: body }); });
+    }
+    lists(total, [], cb);
+  }
+
+  return { DIRS: DIRS, parse: parse, simulate: simulate, count: count, size: size, enumLists: enumLists };
+})();
+
+</script>
+<script>
+var WORLDS=[{"id":"w1","name":"Meadow Steps","color":"#0e9f91","blurb":"Put blocks in the right order to make a plan."},{"id":"w2","name":"Loop Hills","color":"#7a5af5","blurb":"Use Repeat when Pebble does the same thing again and again."},{"id":"w3","name":"Bug Cave","color":"#e07b12","blurb":"Pebble's plan has a bug. Find it and fix it!"},{"id":"w4","name":"Rock Maze","color":"#e0407f","blurb":"Use If so Pebble can decide what to do when a rock is in the way."}];
+var LEVELS=[{"id":"1-1","world":"w1","title":"First Steps","dir":1,"grid":[".....","P..F.","....."],"blocks":["fwd"],"limit":4,"nudge":true,"say":"Tap Forward to add it to the plan. Then press Go!","hint":"Pebble moves one square each time. Count the squares to the flag.","par":3,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"}]},{"id":"1-2","world":"w1","title":"Gem Snack","dir":1,"grid":[".....","P.g.F","....."],"blocks":["fwd"],"limit":6,"say":"Pebble picks up a gem by walking over it.","hint":"The gem is on the way. Just keep walking forward.","par":4,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"fwd"}]},{"id":"1-3","world":"w1","title":"Turn Left","dir":1,"grid":[".#.F","#...","P..."],"blocks":["fwd","left"],"limit":8,"say":"A new block! Turn left makes Pebble face a new way.","hint":"Walk to the corner, then turn left to face the flag.","par":6,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"left"},{"t":"fwd"},{"t":"fwd"}]},{"id":"1-4","world":"w1","title":"Turn Right","dir":1,"grid":["P...",".##.","..#F"],"blocks":["fwd","left","right"],"limit":8,"say":"Which way does Pebble need to turn to go down?","hint":"Pebble faces right. To face down, turn right.","par":6,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"}]},{"id":"1-5","world":"w1","title":"Zig Zag","dir":1,"grid":["P.g..","##.##","..g.F"],"blocks":["fwd","left","right"],"limit":10,"say":"Collect both gems, then reach the flag.","hint":"Go, turn, go, turn, go. Pick up a gem at each corner.","par":8,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"},{"t":"left"},{"t":"fwd"},{"t":"fwd"}]},{"id":"1-6","world":"w1","title":"Snake Trail","dir":1,"grid":["P...","###.",".Fg."],"blocks":["fwd","left","right"],"limit":11,"say":"Follow the path around the rocks.","hint":"Along the top, down the side, then back along the bottom.","par":9,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"}]},{"id":"2-1","world":"w2","title":"Long Hall","dir":1,"grid":["........","P......F","........"],"blocks":["fwd","left","right","repeat"],"limit":3,"say":"That is a long way! You only get 3 blocks. Try the Repeat block.","hint":"Put Forward inside Repeat. Then change how many times it repeats.","par":2,"sol":[{"t":"repeat","n":7,"body":[{"t":"fwd"}]}]},{"id":"2-2","world":"w2","title":"Stair Climb","dir":1,"grid":["P....",".g...","..g..","...g.","....F"],"blocks":["fwd","left","right","repeat"],"limit":7,"say":"Find the pattern and repeat it.","hint":"Pebble goes forward, turns, goes forward, turns back. Put that pattern inside Repeat.","par":5,"sol":[{"t":"repeat","n":4,"body":[{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"left"}]}]},{"id":"2-3","world":"w2","title":"Big Steps","dir":1,"grid":["P......","..g....","....g..","......F"],"blocks":["fwd","left","right","repeat"],"limit":8,"say":"Bigger steps this time. What is the pattern?","hint":"Forward, forward, turn right, forward, turn left. Do it 3 times.","par":6,"sol":[{"t":"repeat","n":3,"body":[{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"left"}]}]},{"id":"2-4","world":"w2","title":"Mirror Stairs","dir":1,"grid":["....F","...g.","..g..",".g...","P...."],"blocks":["fwd","left","right","repeat"],"limit":7,"say":"Now Pebble climbs the other way.","hint":"Same idea as the stairs before, but the turns switch sides.","par":5,"sol":[{"t":"repeat","n":4,"body":[{"t":"fwd"},{"t":"left"},{"t":"fwd"},{"t":"right"}]}]},{"id":"2-5","world":"w2","title":"Square Dance","dir":1,"grid":["P.g",".#.","F.g"],"blocks":["fwd","left","right","repeat"],"limit":6,"say":"Grab both gems. The shortcut skips them!","hint":"Walk one side, turn, and do it again. Try Repeat inside Repeat.","par":4,"sol":[{"t":"repeat","n":3,"body":[{"t":"fwd"},{"t":"fwd"},{"t":"right"}]}]},{"id":"2-6","world":"w2","title":"Gem Ring","dir":1,"grid":["P...g",".###.",".###.",".###.","F...g"],"blocks":["fwd","left","right","repeat"],"limit":6,"say":"Walk all the way around the ring.","hint":"One side is 4 steps and a turn. Repeat that 3 times.","par":4,"sol":[{"t":"repeat","n":3,"body":[{"t":"repeat","n":4,"body":[{"t":"fwd"}]},{"t":"right"}]}]},{"id":"3-1","world":"w3","title":"Wrong Way","debug":true,"dir":1,"grid":["...F",".#..",".#..","P..."],"blocks":["fwd","left","right","repeat"],"limit":12,"say":"Oh no, Pebble's plan has a bug! Press Go to see what happens, then fix it.","prefill":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"},{"t":"fwd"}],"fix":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"left"},{"t":"fwd"},{"t":"fwd"},{"t":"fwd"}],"hint":"Pebble walked off the grass. Which turn is wrong?","par":7,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"left"},{"t":"fwd"},{"t":"fwd"},{"t":"fwd"}]},{"id":"3-2","world":"w3","title":"Missing Piece","debug":true,"dir":1,"grid":["P..g","###.","...F"],"blocks":["fwd","left","right","repeat"],"limit":12,"say":"Oh no, Pebble's plan has a bug! Press Go to see what happens, then fix it.","prefill":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"}],"fix":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"}],"hint":"Pebble stops too soon. Is a block missing?","par":6,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"}]},{"id":"3-3","world":"w3","title":"Count Fix","debug":true,"dir":1,"grid":[".....","P.gF.","....."],"blocks":["fwd","left","right","repeat"],"limit":12,"say":"Oh no, Pebble's plan has a bug! Press Go to see what happens, then fix it.","prefill":[{"t":"repeat","n":4,"body":[{"t":"fwd"}]}],"fix":[{"t":"repeat","n":3,"body":[{"t":"fwd"}]}],"hint":"Pebble walks too far. Tap the minus button on Repeat.","par":2,"sol":[{"t":"repeat","n":3,"body":[{"t":"fwd"}]}]},{"id":"3-4","world":"w3","title":"Out of Order","debug":true,"dir":1,"grid":["P...",".#..","..F."],"blocks":["fwd","left","right","repeat"],"limit":12,"say":"Oh no, Pebble's plan has a bug! Press Go to see what happens, then fix it.","prefill":[{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"},{"t":"fwd"}],"fix":[{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"}],"hint":"The blocks are right, but the turn is in the wrong place. Try dragging it.","par":5,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"}]},{"id":"3-5","world":"w3","title":"Loop Bug","debug":true,"dir":1,"grid":["P...",".g..","..g.","...F"],"blocks":["fwd","left","right","repeat"],"limit":12,"say":"Oh no, Pebble's plan has a bug! Press Go to see what happens, then fix it.","prefill":[{"t":"repeat","n":3,"body":[{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"right"}]}],"fix":[{"t":"repeat","n":3,"body":[{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"left"}]}],"hint":"Watch where Pebble turns. One of the turns goes the wrong way.","par":5,"sol":[{"t":"repeat","n":3,"body":[{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"left"}]}]},{"id":"4-1","world":"w4","title":"Fence Walk","dir":1,"grid":["P....",".....","....g","..F.."],"blocks":["fwd","left","right","repeat","ifwall"],"limit":5,"say":"Rock ahead? Turn right! Pebble keeps walking along the fence.","hint":"Put If rock ahead and Forward inside Repeat. Inside the If, put Turn right.","par":4,"sol":[{"t":"repeat","n":9,"body":[{"t":"fwd"},{"t":"ifwall","body":[{"t":"right"}]}]}]},{"id":"4-2","world":"w4","title":"Rocky Fence","dir":1,"grid":["P..#.",".....","..g#.","F...."],"blocks":["fwd","left","right","repeat","ifwall"],"limit":5,"say":"Rocks make Pebble turn too, not just the edge.","hint":"Same trick as before. Count the steps to the flag for Repeat.","par":4,"sol":[{"t":"repeat","n":7,"body":[{"t":"fwd"},{"t":"ifwall","body":[{"t":"right"}]}]}]},{"id":"4-3","world":"w4","title":"Mirror Fence","dir":1,"grid":["..F..","....g",".....","P...."],"blocks":["fwd","left","right","repeat","ifwall"],"limit":5,"say":"This time Pebble goes the other way around.","hint":"When Pebble sees a rock, which way should it turn now?","par":4,"sol":[{"t":"repeat","n":9,"body":[{"t":"fwd"},{"t":"ifwall","body":[{"t":"left"}]}]}]},{"id":"4-4","world":"w4","title":"Rock Spiral","dir":1,"grid":["P..#.","F.g..",".g...","..#..","....."],"blocks":["fwd","left","right","repeat","ifwall"],"limit":5,"say":"Follow the rocks all the way to the flag.","hint":"Turn right every time a rock is ahead. Count the steps for Repeat.","par":4,"sol":[{"t":"repeat","n":7,"body":[{"t":"fwd"},{"t":"ifwall","body":[{"t":"right"}]}]}]}];
+var LITTLE=[{"id":"l1","world":"little","little":true,"title":"Walk","dir":1,"grid":["...","P.F","..."],"blocks":["fwd"],"limit":4,"nudge":true,"say":"Help Pebble get to the flag! Tap the arrow, then tap Go.","par":2,"sol":[{"t":"fwd"},{"t":"fwd"}]},{"id":"l2","world":"little","little":true,"title":"Gem","dir":1,"grid":["....","P.gF"],"blocks":["fwd"],"limit":5,"say":"Pick up the gem on the way to the flag!","par":3,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"fwd"}]},{"id":"l3","world":"little","little":true,"title":"Turn Left","dir":1,"grid":[".F.","P.."],"blocks":["fwd","left"],"limit":5,"say":"Walk, turn, and walk to the flag!","par":3,"sol":[{"t":"fwd"},{"t":"left"},{"t":"fwd"}]},{"id":"l4","world":"little","little":true,"title":"Turn Right","dir":1,"grid":["P..",".F."],"blocks":["fwd","left","right"],"limit":5,"say":"Which way should Pebble turn?","par":3,"sol":[{"t":"fwd"},{"t":"right"},{"t":"fwd"}]},{"id":"l5","world":"little","little":true,"title":"Big Walk","dir":1,"grid":["P.g","...","..F"],"blocks":["fwd","left","right"],"limit":7,"say":"Get the gem, then find the flag!","par":5,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"}]},{"id":"l6","world":"little","little":true,"title":"Gem Hop","dir":0,"grid":["..F","g..","P.."],"blocks":["fwd","left","right"],"limit":8,"say":"Pick up the gem, then go to the flag!","par":5,"sol":[{"t":"fwd"},{"t":"fwd"},{"t":"right"},{"t":"fwd"},{"t":"fwd"}]}];
+var STUDIO={"id":"studio","world":"studio","free":true,"title":"Paint Studio","dir":1,"w":8,"h":8,"blocks":["fwd","left","right","repeat"],"limit":40,"colors":["#e5484d","#f08a24","#f5c518","#2fb35f","#3b82f6","#8b5cf6","#e0407f","#1d2a4a"],"say":"Make a picture! Pebble paints the grass wherever it walks. Tap a square to move where Pebble starts."};
+</script>
+<script>
+(function () {
+  'use strict';
+  var E = Engine, C = 64;
+  var app = document.getElementById('app');
+  var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------- saved progress (this device only) ---------- */
+  var KEY = 'pebble-code-trail-v1';
+  var prefs = { stars: {}, sound: true };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) { var p = JSON.parse(raw); if (p && typeof p === 'object') { prefs.stars = p.stars || {}; prefs.sound = p.sound !== false; } }
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} }
+
+  /* ---------- level lookup ---------- */
+  var NORMAL = LEVELS.slice();
+  NORMAL.forEach(function (L, i) { L.num = i + 1; });
+  LITTLE.forEach(function (L, i) { L.num = i + 1; });
+  var BYID = {};
+  NORMAL.concat(LITTLE).forEach(function (L) { BYID[L.id] = L; });
+  BYID.studio = STUDIO;
+
+  /* ---------- icons ---------- */
+  var ICON = {
+    fwd: '<svg viewBox="0 0 24 24"><path d="M12 21V5M5.5 11.5L12 5l6.5 6.5"/></svg>',
+    left: '<svg viewBox="0 0 24 24"><path d="M19 21v-6a5 5 0 0 0-5-5H5M9 5.5L4.5 10 9 14.5"/></svg>',
+    right: '<svg viewBox="0 0 24 24"><path d="M5 21v-6a5 5 0 0 1 5-5h9M15 5.5l4.5 4.5-4.5 4.5"/></svg>',
+    repeat: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.6-5.7M20 12a8 8 0 0 1-13.6 5.7M18 2.5v4.2h-4.2M6 21.5v-4.2h4.2"/></svg>',
+    ifwall: '<svg viewBox="0 0 24 24"><path d="M3.5 20c0-5.5 3.5-10 8.5-10s8.5 4.5 8.5 10z"/><path d="M10.2 5.6a2 2 0 1 1 2.9 1.8c-.7.4-1.1.8-1.1 1.5M12 11.9v.1" transform="translate(0 -2)"/></svg>',
+    paint: '<svg viewBox="0 0 24 24"><path d="M5 20l3-1 10-10-2-2L6 17zM15 5l2 2"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>',
+    stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    undo: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.6 5.9M4 5v7h7"/></svg>',
+    bulb: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
+    speaker: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    mute: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg>',
+    trash: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
+    fast: '<svg viewBox="0 0 24 24"><path d="M4 5l8 7-8 7zM13 5l8 7-8 7z"/></svg>'
+  };
+  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.6 1.5-6.8L2.2 9.2l6.9-.7z"/></svg>';
+  function starRow(n, big) {
+    var s = '';
+    for (var i = 0; i < 3; i++) s += STAR.replace('<svg', '<svg class="' + (i < n ? 'on' : '') + '"');
+    return '<span class="' + (big ? 'big' : 'starrow') + '">' + s + '</span>';
+  }
+
+  var BLOCK = {
+    fwd: { label: 'Forward', cls: 'move' },
+    left: { label: 'Turn left', cls: 'turn' },
+    right: { label: 'Turn right', cls: 'turn' },
+    repeat: { label: 'Repeat', cls: 'loop' },
+    ifwall: { label: 'If rock ahead', cls: 'cond' },
+    color: { label: 'Paint', cls: 'paint' }
+  };
+
+  /* ---------- Pebble (an original robot explorer) ---------- */
+  var PEBBLE_BODY =
+    '<rect x="-12" y="14" width="9" height="9" rx="4" fill="#1d2a4a"/><rect x="3" y="14" width="9" height="9" rx="4" fill="#1d2a4a"/>' +
+    '<circle cx="-23" cy="2" r="5.5" fill="#ff6f61" stroke="#1d2a4a" stroke-width="3"/><circle cx="23" cy="2" r="5.5" fill="#ff6f61" stroke="#1d2a4a" stroke-width="3"/>' +
+    '<path d="M0 -20V-29" stroke="#1d2a4a" stroke-width="3" stroke-linecap="round"/><circle class="ant" cx="0" cy="-31" r="4.6" fill="#ffc928" stroke="#1d2a4a" stroke-width="3"/>' +
+    '<circle cx="0" cy="0" r="21" fill="#ff6f61" stroke="#1d2a4a" stroke-width="3.5"/>' +
+    '<rect x="-14" y="-17" width="28" height="15" rx="7.5" fill="#1d2a4a"/>' +
+    '<circle cx="-5.5" cy="-9.5" r="3.6" fill="#fff"/><circle cx="5.5" cy="-9.5" r="3.6" fill="#fff"/>' +
+    '<circle cx="-5.5" cy="-10.5" r="1.7" fill="#1d2a4a"/><circle cx="5.5" cy="-10.5" r="1.7" fill="#1d2a4a"/>' +
+    '<path d="M-6 8q6 5 12 0" stroke="#1d2a4a" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="-13" cy="6" r="3" fill="#ffa79d"/><circle cx="13" cy="6" r="3" fill="#ffa79d"/>';
+  function pebbleSVG(px) {
+    return '<svg width="' + px + '" height="' + px + '" viewBox="-36 -40 72 72" aria-hidden="true"><ellipse cx="0" cy="26" rx="20" ry="5" fill="rgba(29,42,74,.18)"/>' + PEBBLE_BODY + '</svg>';
+  }
+
+  /* ---------- sound + voice ---------- */
+  var ac = null;
+  function tone(f, dur, type, vol, delay) {
+    if (!prefs.sound) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      var t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+  var sfx = {
+    step: function () { tone(330, .09, 'triangle', .13); },
+    turn: function () { tone(520, .08, 'triangle', .12); tone(640, .07, 'triangle', .1, .05); },
+    pip: function () { tone(440, .05, 'sine', .08); },
+    gem: function () { tone(880, .12, 'sine', .16); tone(1175, .18, 'sine', .16, .09); },
+    bump: function () { tone(130, .22, 'square', .1); },
+    tap: function () { tone(600, .05, 'triangle', .1); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, .22, 'triangle', .16, i * .12); }); },
+    paint: function () { tone(700, .05, 'sine', .08); }
+  };
+  function speak(text) {
+    if (!prefs.sound) return;
+    try {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text); u.rate = 0.9; u.pitch = 1.15;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function stopSpeak() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ---------- state ---------- */
+  var S = {
+    view: 'home', level: null, prog: [], active: [], running: false, cancel: false,
+    idc: 0, fails: 0, hintStage: 0, usedHint: false, ran: false, fast: false,
+    studioStart: { x: 1, y: 1 }, angle: 0, drag: null
+  };
+
+  function cur() {
+    var L = S.level;
+    if (L && L.free) {
+      var rows = [];
+      for (var y = 0; y < L.h; y++) {
+        var r = '';
+        for (var x = 0; x < L.w; x++) r += (x === S.studioStart.x && y === S.studioStart.y) ? 'P' : '.';
+        rows.push(r);
+      }
+      L.grid = rows;
+    }
+    return L;
+  }
+
+  /* ---------- program tree helpers ---------- */
+  function newBlock(t, c) {
+    var b = { id: ++S.idc, t: t };
+    if (t === 'repeat') { b.n = 2; b.body = []; }
+    if (t === 'ifwall') b.body = [];
+    if (t === 'color') b.c = c;
+    return b;
+  }
+  function withIds(list) {
+    return list.map(function (b) {
+      var o = { id: ++S.idc, t: b.t };
+      if (b.n) o.n = b.n; if (b.c) o.c = b.c;
+      if (b.body) o.body = withIds(b.body);
+      return o;
+    });
+  }
+  function getList(path) {
+    var list = S.prog;
+    for (var i = 0; i < path.length; i++) {
+      var b = list[path[i]];
+      if (!b || !b.body) return null;
+      list = b.body;
+    }
+    return list;
+  }
+  function pathEq(a, b) { return a.length === b.length && a.every(function (v, i) { return v === b[i]; }); }
+  function isPrefix(p, q) { return p.length <= q.length && p.every(function (v, i) { return q[i] === v; }); }
+
+  /* ================= HOME ================= */
+  function nextUp() {
+    for (var i = 0; i < NORMAL.length; i++) if (!prefs.stars[NORMAL[i].id]) return NORMAL[i];
+    return NORMAL[0];
+  }
+  function totalStars() { var n = 0; NORMAL.forEach(function (L) { n += prefs.stars[L.id] || 0; }); return n; }
+
+  function lvBtn(L, color, nextId) {
+    var n = prefs.stars[L.id] || 0;
+    return '<button class="lv' + (L.id === nextId ? ' next' : '') + '" style="--wc:' + color + '" data-go="' + L.id + '" aria-label="' + esc(L.title) + ', level ' + L.num + ', ' + n + ' of 3 stars">' +
+      '<b>' + L.num + '</b>' + starRow(n) + '</button>';
+  }
+
+  function renderHome() {
+    S.view = 'home'; stopSpeak();
+    var nx = nextUp();
+    var worlds = WORLDS.map(function (w) {
+      var ls = NORMAL.filter(function (L) { return L.world === w.id; });
+      return '<section class="world" style="--wc:' + w.color + '"><header><h2><span class="chip"></span>' + esc(w.name) + '</h2><p>' + esc(w.blurb) + '</p></header>' +
+        '<div class="lvls">' + ls.map(function (L) { return lvBtn(L, w.color, nx.id); }).join('') + '</div></section>';
+    }).join('');
+    var little = '<section class="mode" style="--wc:#2b8cd6"><h2>Little Explorer</h2><p>For ages 3 to 5. Big arrows, no reading needed, and Pebble talks out loud.</p>' +
+      '<div class="lvls">' + LITTLE.map(function (L) { return lvBtn(L, '#2b8cd6'); }).join('') + '</div></section>';
+    var studio = '<section class="mode"><h2>Paint Studio</h2><p>No puzzle, just art. Pebble paints the grass wherever it walks. Make stripes, squares, and your own pictures.</p>' +
+      '<button class="btn primary" data-go="studio">' + ICON.paint + ' Open the studio</button></section>';
+    var done = totalStars();
+    app.innerHTML =
+      '<header class="hero"><div>' + pebbleSVG(150) + '</div><div><h1>Pebble\'s Code Trail</h1>' +
+      '<p class="sub">Pebble is a little robot explorer. Build a plan with blocks and help Pebble reach the flag.</p>' +
+      '<div class="heroBtns"><button class="btn primary" data-go="' + nx.id + '">' + ICON.play + ' ' + (done ? 'Keep playing' : 'Start playing') + '</button>' +
+      '<button class="btn" data-act="sound">' + (prefs.sound ? ICON.speaker + ' Sound on' : ICON.mute + ' Sound off') + '</button></div>' +
+      '<p class="sub" style="margin-top:12px">' + done + ' of ' + (NORMAL.length * 3) + ' stars collected</p></div></header>' +
+      worlds + '<div class="duo">' + little + studio + '</div>' +
+      '<details class="grown"><summary>For grown-ups</summary><ul>' +
+      '<li><b>What it teaches:</b> putting steps in order (sequencing), Repeat (loops), finding and fixing mistakes (debugging), and If (conditionals).</li>' +
+      '<li><b>Little Explorer</b> is built for a pre-k child. It uses only picture blocks and reads each goal out loud.</li>' +
+      '<li>Stars show how few blocks were used. Three stars means a best-possible plan. A hint caps it at two stars.</li>' +
+      '<li>No account, no ads, no purchases. Progress is saved only in this browser on this device.</li></ul>' +
+      '<div class="row2"><button class="btn" data-act="reset" id="resetBtn">' + ICON.trash + ' Erase saved stars</button><small id="resetNote"></small></div></details>';
+  }
+
+  /* ================= LEVEL SCREEN ================= */
+  var el = {};
+
+  function openLevel(id) {
+    var L = BYID[id]; if (!L) return;
+    stopSpeak();
+    S.view = 'level'; S.level = L; S.running = false; S.cancel = false; S.fails = 0; S.hintStage = 0; S.usedHint = false; S.ran = false;
+    S.prog = L.prefill ? withIds(L.prefill) : []; S.active = [];
+    var wcolor = L.free ? '#2b8cd6' : (L.little ? '#2b8cd6' : (WORLDS.filter(function (w) { return w.id === L.world; })[0] || {}).color);
+    var title = L.free ? L.title : (L.little ? 'Little Explorer ' + L.num : 'Level ' + L.num + ': ' + L.title);
+    app.innerHTML =
+      '<div id="lv" class="' + (L.little ? 'little' : '') + '">' +
+      '<div class="top"><button class="btn round" data-act="home" aria-label="Back to the map">' + ICON.back + '</button><h2>' + esc(title) + '</h2>' +
+      '<span id="topstars"></span><button class="btn round" data-act="sound" id="sndBtn" aria-label="Sound on or off">' + (prefs.sound ? ICON.speaker : ICON.mute) + '</button></div>' +
+      '<div class="play"><div class="col">' +
+      '<div class="say" id="say"><div>' + pebbleSVG(52) + '</div><div><div class="goal" id="goal"></div><div class="tip" id="tip"></div></div>' +
+      '<button class="btn round" data-act="read" aria-label="Read it out loud">' + ICON.speaker + '</button></div>' +
+      '<div class="boardwrap"><svg id="board" role="img" aria-label="Game board"></svg></div></div>' +
+      '<div class="col"><div class="palette" id="palette"></div>' +
+      '<div class="progwrap"><div class="proghead"><span>Pebble\'s plan</span><span class="nm" id="count"></span><span class="pips" id="pips"></span></div><div id="prog"></div></div>' +
+      '<div class="controls"><button class="btn go" id="go" data-act="go">' + ICON.play + ' Go!</button>' +
+      '<button class="btn" data-act="reset-pebble" id="resetPebble">' + ICON.undo + (L.little ? '' : ' Reset') + '</button>' +
+      (L.little ? '' : '<button class="btn" data-act="clear">' + ICON.trash + ' Clear</button>') +
+      (L.free || L.little ? '' : '<button class="btn" data-act="hint" id="hintBtn">' + ICON.bulb + ' Hint</button>') +
+      '<button class="btn round" data-act="speed" id="speedBtn" aria-label="Walk faster" aria-pressed="false">' + ICON.fast + '</button></div></div></div></div>';
+    el.board = $('#board'); el.say = $('#say'); el.goal = $('#goal'); el.tip = $('#tip');
+    el.prog = $('#prog'); el.palette = $('#palette'); el.go = $('#go'); el.lv = $('#lv');
+    buildBoard();
+    renderPalette();
+    renderProgram();
+    updateTopStars();
+    var goal = L.free ? 'Draw a picture with Pebble.' : (L.little ? 'Help Pebble get to the flag!' : (L.debug ? 'Fix the bug so Pebble reaches the flag.' : (hasGems() ? 'Collect every gem, then reach the flag.' : 'Reach the flag.')));
+    S.goalText = goal;
+    setSay(goal, L.say || '', '');
+    if (L.little) speak((L.say || goal));
+    window.scrollTo(0, 0);
+  }
+
+  function hasGems() { return E.parse(cur()).gemCount > 0; }
+  function updateTopStars() {
+    var L = S.level, n = prefs.stars[L.id] || 0;
+    $('#topstars').innerHTML = (L.free ? '' : starRow(n));
+  }
+  function setSay(goal, tip, kind) {
+    el.goal.textContent = goal; el.tip.textContent = tip || '';
+    el.say.className = 'say ' + (kind || '');
+  }
+
+  /* ---------- board ---------- */
+  function buildBoard() {
+    var L = cur(), g = E.parse(L), W = g.w * C, H = g.h * C, s = '';
+    el.board.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    for (var y = 0; y < g.h; y++) for (var x = 0; x < g.w; x++) {
+      s += '<rect x="' + x * C + '" y="' + y * C + '" width="' + C + '" height="' + C + '" fill="' + ((x + y) % 2 ? '#a9e384' : '#9bda76') + '"/>';
+    }
+    if (L.free) {
+      for (y = 0; y < g.h; y++) for (x = 0; x < g.w; x++) s += '<rect class="pc" data-k="' + x + ',' + y + '" x="' + (x * C + 3) + '" y="' + (y * C + 3) + '" width="' + (C - 6) + '" height="' + (C - 6) + '" rx="12" fill="none"/>';
+      s += '<circle cx="' + ((g.start.x + .5) * C) + '" cy="' + ((g.start.y + .5) * C) + '" r="26" fill="none" stroke="#1d2a4a" stroke-width="3" stroke-dasharray="6 6" opacity=".45"/>';
+    } else {
+      s += '<circle cx="' + ((g.start.x + .5) * C) + '" cy="' + ((g.start.y + .5) * C) + '" r="26" fill="none" stroke="#1d2a4a" stroke-width="3" stroke-dasharray="6 6" opacity=".35"/>';
+    }
+    if (g.goal) {
+      var fx = g.goal.x * C, fy = g.goal.y * C;
+      s += '<circle cx="' + (fx + 32) + '" cy="' + (fy + 52) + '" r="22" fill="#ffc928" opacity=".75"/>' +
+        '<rect x="' + (fx + 29) + '" y="' + (fy + 10) + '" width="5" height="44" rx="2" fill="#1d2a4a"/>' +
+        '<path d="M' + (fx + 34) + ' ' + (fy + 11) + 'L' + (fx + 56) + ' ' + (fy + 21) + 'L' + (fx + 34) + ' ' + (fy + 32) + 'z" fill="#e5484d" stroke="#1d2a4a" stroke-width="3" stroke-linejoin="round"/>';
+    }
+    Object.keys(g.rock).forEach(function (k) {
+      var p = k.split(','), rx = p[0] * C, ry = p[1] * C;
+      s += '<ellipse cx="' + (rx + 32) + '" cy="' + (ry + 50) + '" rx="26" ry="8" fill="rgba(29,42,74,.2)"/>' +
+        '<path d="M' + (rx + 9) + ' ' + (ry + 50) + 'C' + (rx + 6) + ' ' + (ry + 24) + ' ' + (rx + 22) + ' ' + (ry + 10) + ' ' + (rx + 34) + ' ' + (ry + 11) + 'C' + (rx + 48) + ' ' + (ry + 12) + ' ' + (rx + 59) + ' ' + (ry + 28) + ' ' + (rx + 55) + ' ' + (ry + 50) + 'Z" fill="#8f9bb5" stroke="#1d2a4a" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M' + (rx + 18) + ' ' + (ry + 28) + 'Q' + (rx + 24) + ' ' + (ry + 19) + ' ' + (rx + 33) + ' ' + (ry + 19) + '" stroke="#c6cfe2" stroke-width="4" fill="none" stroke-linecap="round"/>';
+    });
+    Object.keys(g.gems).forEach(function (k) {
+      var p = k.split(','), cx = p[0] * C + 32, cy = p[1] * C + 32;
+      s += '<g class="gem" data-k="' + k + '"><path d="M' + cx + ' ' + (cy - 18) + 'L' + (cx + 15) + ' ' + (cy - 2) + 'L' + cx + ' ' + (cy + 18) + 'L' + (cx - 15) + ' ' + (cy - 2) + 'Z" fill="#35c7f0" stroke="#1d2a4a" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M' + (cx - 7) + ' ' + (cy - 3) + 'L' + cx + ' ' + (cy - 11) + '" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g>';
+    });
+    s += '<g id="pebble" class="pebble"><ellipse cx="0" cy="26" rx="19" ry="5" fill="rgba(29,42,74,.22)"/><g id="pin" class="pin"><g id="prot">' + PEBBLE_BODY + '</g></g></g>';
+    el.board.innerHTML = s;
+    el.pebble = $('#pebble'); el.rot = $('#prot');
+    resetBoard(true);
+  }
+
+  function pebbleDur() { return reduce ? 90 : (S.fast ? 190 : 430); }
+  function placePebble(x, y, instant) {
+    el.pebble.style.transition = instant ? 'none' : 'transform ' + pebbleDur() + 'ms ease-in-out';
+    el.pebble.style.transform = 'translate(' + ((x + .5) * C) + 'px,' + ((y + .5) * C) + 'px)';
+  }
+  function setAngle(a, instant) {
+    el.rot.style.transition = instant ? 'none' : 'transform ' + Math.round(pebbleDur() * .8) + 'ms ease-in-out';
+    el.rot.style.transform = 'rotate(' + a + 'deg)';
+  }
+  function resetBoard(silent) {
+    var L = cur(), g = E.parse(L);
+    placePebble(g.start.x, g.start.y, true);
+    S.angle = L.dir * 90; setAngle(S.angle, true);
+    el.pebble.classList.remove('cheer', 'shake');
+    var ant = el.pebble.querySelector('.ant'); if (ant) ant.setAttribute('fill', '#ffc928');
+    Array.prototype.forEach.call(el.board.querySelectorAll('.gem'), function (n) { n.classList.remove('taken'); n.style.display = ''; });
+    Array.prototype.forEach.call(el.board.querySelectorAll('.pc'), function (n) { n.setAttribute('fill', 'none'); });
+    clearLive();
+    S.ran = false;
+  }
+
+  /* ---------- palette + program rendering ---------- */
+  function palBlock(t, c) {
+    var b = BLOCK[t], nudge = (S.level.nudge && !S.prog.length && t === S.level.blocks[0] && t !== 'color') ? ' nudge' : '';
+    if (t === 'color') return '<button class="blk pal paint" style="--c:' + c + '" data-t="color" data-c="' + c + '" aria-label="Paint color"><span class="ico">' + ICON.paint + '</span></button>';
+    return '<button class="blk pal ' + b.cls + nudge + '" data-t="' + t + '"><span class="ico">' + ICON[t] + '</span><span class="lbl">' + b.label + '</span></button>';
+  }
+  function renderPalette() {
+    var L = S.level;
+    var html = L.blocks.map(function (t) { return palBlock(t); }).join('');
+    if (L.colors) html += '<span class="lab">Paint colors</span>' + L.colors.map(function (c) { return palBlock('color', c); }).join('');
+    el.palette.innerHTML = html;
+  }
+  function renderBlock(b, path) {
+    var info = BLOCK[b.t], d = document.createElement('div');
+    d.className = 'blk ' + info.cls + (b.body ? ' hasbody' : '');
+    d.dataset.id = b.id; d.dataset.path = JSON.stringify(path);
+    if (b.t === 'color') d.style.setProperty('--c', b.c);
+    var row = '<span class="ico">' + ICON[b.t === 'color' ? 'paint' : b.t] + '</span><span class="lbl">' + info.label + '</span>';
+    if (b.t === 'repeat') row += '<span class="step"><button class="mini" data-pact="dec" aria-label="Fewer times">&minus;</button><b>' + b.n + '</b><button class="mini" data-pact="inc" aria-label="More times">+</button></span><span class="lbl">times</span><span class="badge" data-badge></span>';
+    if (b.t === 'ifwall') row += '<span class="badge" data-badge></span>';
+    row += '<button class="x" data-pact="del" aria-label="Remove this block">&times;</button>';
+    var r = document.createElement('div'); r.className = 'row'; r.innerHTML = row; d.appendChild(r);
+    if (b.body) d.appendChild(renderZone(b.body, path, b.t === 'repeat' ? 'Drop blocks to repeat' : 'Drop blocks to do when there is a rock'));
+    return d;
+  }
+  function renderZone(list, path, ph) {
+    var z = document.createElement('div');
+    z.className = 'zone' + (path.length ? '' : ' root') + (list.length ? '' : ' empty') + (pathEq(path, S.active) ? ' active' : '');
+    z.dataset.path = JSON.stringify(path);
+    z.dataset.ph = ph || (S.level.little ? 'Tap an arrow' : 'Tap or drag blocks here');
+    list.forEach(function (b, i) { z.appendChild(renderBlock(b, path.concat([i]))); });
+    return z;
+  }
+  function renderProgram() {
+    if (getList(S.active) === null) S.active = [];
+    el.prog.replaceChildren(renderZone(S.prog, [], S.level.little ? 'Tap an arrow' : 'Tap or drag blocks here'));
+    var L = S.level, n = E.count(S.prog);
+    $('#count').textContent = L.free ? n + ' blocks' : n + ' of ' + L.limit + ' blocks';
+    var pips = '';
+    if (!L.free) for (var i = 0; i < L.limit; i++) pips += '<span class="pip' + (i < n ? ' on' : '') + '"></span>';
+    $('#pips').innerHTML = pips;
+    el.go.classList.toggle('nudge', !!(L.nudge && n > 0 && !S.ran));
+    renderPalette();
+  }
+
+  /* ---------- editing ---------- */
+  function programChanged() {
+    if (S.ran) { resetBoard(); }
+    renderProgram();
+  }
+  function canAdd(extra) {
+    var L = S.level;
+    if (E.count(S.prog) + extra > L.limit) { flashSay('That is all the blocks you can use here. Take one out to make room.'); sfx.bump(); return false; }
+    return true;
+  }
+  var sayTimer = null;
+  function flashSay(msg) {
+    setSay(S.goalText, msg, 'warn');
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(function () { if (S.view === 'level' && !S.running) setSay(S.goalText, S.level.say || '', ''); }, 3500);
+  }
+  function tapAdd(t, c) {
+    if (S.running) return;
+    var list = getList(S.active); if (!list) { S.active = []; list = S.prog; }
+    if (!canAdd(1)) return;
+    var b = newBlock(t, c); list.push(b); sfx.tap();
+    if (b.body) S.active = S.active.concat([list.length - 1]);
+    programChanged();
+  }
+  function removeAt(path) {
+    var parent = getList(path.slice(0, -1)); if (!parent) return;
+    parent.splice(path[path.length - 1], 1);
+    S.active = [];
+    sfx.tap(); programChanged();
+  }
+  function bumpRepeat(path, dlt) {
+    var list = getList(path.slice(0, -1)), b = list && list[path[path.length - 1]];
+    if (!b) return;
+    b.n = Math.max(2, Math.min(9, b.n + dlt)); sfx.pip(); programChanged();
+  }
+
+  /* ---------- drag and drop (pointer based, works on touch) ---------- */
+  var ghost = null, marker = null, lastZone = null;
+  function onDown(e) {
+    if (S.running || (e.button !== undefined && e.button > 0)) return;
+    if (e.target.closest('[data-pact]')) return;
+    var pal = e.target.closest('.pal'), row = e.target.closest('.row'), info = null;
+    if (pal) info = { kind: 'pal', t: pal.dataset.t, c: pal.dataset.c, el: pal };
+    else if (row && row.parentElement.classList.contains('blk')) info = { kind: 'move', path: JSON.parse(row.parentElement.dataset.path), el: row.parentElement };
+    if (!info) return;
+    info.x0 = e.clientX; info.y0 = e.clientY; info.moved = false; info.id = e.pointerId;
+    S.drag = info;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  }
+  function startGhost(d, e) {
+    var src = d.el;
+    ghost = document.createElement('div');
+    ghost.className = 'blk ghost ' + (src.className.match(/\b(move|turn|loop|cond|paint)\b/) || ['', 'move'])[1];
+    if (src.style.getPropertyValue('--c')) ghost.style.setProperty('--c', src.style.getPropertyValue('--c'));
+    var ico = src.querySelector('.ico'), lbl = src.querySelector('.lbl');
+    ghost.innerHTML = (ico ? ico.outerHTML : '') + (lbl && !S.level.little ? lbl.outerHTML : '');
+    document.body.appendChild(ghost);
+    marker = document.createElement('div'); marker.className = 'ins hidden'; document.body.appendChild(marker);
+    if (d.kind === 'move') src.classList.add('lifted');
+  }
+  function onMove(e) {
+    var d = S.drag; if (!d) return;
+    if (!d.moved) {
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8) return;
+      d.moved = true; startGhost(d, e);
+    }
+    e.preventDefault();
+    ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+    d.target = findTarget(e.clientX, e.clientY, d);
+  }
+  function findTarget(x, y, d) {
+    if (lastZone) { lastZone.classList.remove('over'); lastZone = null; }
+    el.palette.classList.remove('trash'); marker.classList.add('hidden');
+    var stack = document.elementsFromPoint(x, y), zone = null, i;
+    for (i = 0; i < stack.length; i++) {
+      var z = stack[i].closest && stack[i].closest('.zone');
+      if (z && el.prog.contains(z)) { zone = z; break; }
+    }
+    if (zone) {
+      var zp = JSON.parse(zone.dataset.path);
+      if (d.kind === 'move' && isPrefix(d.path, zp)) return null;
+      zone.classList.add('over'); lastZone = zone;
+      var kids = Array.prototype.filter.call(zone.children, function (c) { return c.classList.contains('blk'); });
+      var idx = kids.length;
+      if (kids.length) {
+        var best = 1e9, bi = 0, before = true;
+        kids.forEach(function (k, ki) {
+          var r = k.getBoundingClientRect();
+          var dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), dist = Math.hypot(dx, dy);
+          if (dist < best) { best = dist; bi = ki; before = x < r.left + r.width / 2; }
+        });
+        idx = before ? bi : bi + 1;
+        var kr = kids[bi].getBoundingClientRect();
+        marker.style.left = ((before ? kr.left : kr.right) - 9) + 'px'; marker.style.top = kr.top + 'px'; marker.style.height = kr.height + 'px';
+        marker.classList.remove('hidden');
+      }
+      return { zone: zp, idx: idx };
+    }
+    var pr = el.palette.getBoundingClientRect();
+    if (d.kind === 'move' && x >= pr.left && x <= pr.right && y >= pr.top && y <= pr.bottom) { el.palette.classList.add('trash'); return { trash: true }; }
+    return null;
+  }
+  function endDrag() {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    if (ghost) ghost.remove(); if (marker) marker.remove();
+    ghost = marker = null;
+    if (lastZone) { lastZone.classList.remove('over'); lastZone = null; }
+    if (el.palette) el.palette.classList.remove('trash');
+    var d = S.drag; S.drag = null;
+    if (d && d.kind === 'move') d.el.classList.remove('lifted');
+    return d;
+  }
+  function onCancel() { endDrag(); }
+  function onUp(e) {
+    var d = endDrag(); if (!d) return;
+    if (!d.moved) { if (d.kind === 'pal') { d.tapped = true; tapAdd(d.t, d.c); } return; }
+    var tg = d.target; if (!tg) return;
+    if (d.kind === 'pal') {
+      if (tg.trash) return;
+      var list = getList(tg.zone); if (!list || !canAdd(1)) return;
+      var b = newBlock(d.t, d.c); list.splice(tg.idx, 0, b); sfx.tap();
+      S.active = b.body ? tg.zone.concat([tg.idx]) : tg.zone;
+      programChanged(); return;
+    }
+    var P = d.path, parent = P.slice(0, -1), pi = P[P.length - 1];
+    if (tg.trash) { removeAt(P); return; }
+    var Z = tg.zone.slice(), idx = tg.idx;
+    if (isPrefix(P, Z)) return;
+    if (Z.length > parent.length && isPrefix(parent, Z) && Z[parent.length] > pi) Z[parent.length]--;
+    else if (pathEq(Z, parent) && idx > pi) idx--;
+    var moved = getList(parent).splice(pi, 1)[0];
+    getList(Z).splice(idx, 0, moved);
+    S.active = moved.body ? Z.concat([idx]) : Z;
+    sfx.tap(); programChanged();
+  }
+
+  /* ---------- running the plan ---------- */
+  function clearLive() {
+    Array.prototype.forEach.call(document.querySelectorAll('.live'), function (n) { n.classList.remove('live'); });
+  }
+  function blockEl(id) { return document.querySelector('.blk[data-id="' + id + '"]'); }
+  function setRunning(on) {
+    S.running = on;
+    el.lv.classList.toggle('lock', on);
+    el.go.classList.toggle('stop', on);
+    el.go.innerHTML = on ? ICON.stop + ' Stop' : ICON.play + ' Go!';
+  }
+  function speedMs() { return pebbleDur(); }
+
+  async function runProgram() {
+    if (S.running) { S.cancel = true; return; }
+    var L = cur();
+    resetBoard();
+    var res = E.simulate(L, S.prog);
+    if (res.result === 'empty') {
+      var m = L.little ? 'Tap an arrow first!' : 'Add some blocks to the plan first. Tap a block or drag it into the plan.';
+      setSay(S.goalText, m, 'warn'); if (L.little) speak(m); return;
+    }
+    S.ran = true; S.cancel = false; setRunning(true);
+    $('#go').classList.remove('nudge');
+    var got = 0, ev, i, dur = speedMs(), badges = {};
+    for (i = 1; i < res.events.length; i++) {
+      if (S.cancel) break;
+      ev = res.events[i];
+      clearLive();
+      var be = ev.id ? blockEl(ev.id) : null; if (be) be.classList.add('live');
+      if (ev.kind === 'fwd') {
+        placePebble(ev.x, ev.y); sfx.step();
+        if (ev.paint) paintCell(ev.paint);
+        if (ev.got > got) { got = ev.got; collectGem(ev.x, ev.y); }
+        await sleep(dur + 40);
+      } else if (ev.kind === 'left' || ev.kind === 'right') {
+        S.angle += ev.kind === 'left' ? -90 : 90; setAngle(S.angle); sfx.turn();
+        await sleep(dur * .8 + 40);
+      } else if (ev.kind === 'loop') {
+        var bd = be && be.querySelector('[data-badge]'); if (bd) bd.textContent = ev.i + ' of ' + ev.n;
+        sfx.pip(); await sleep(dur * .45);
+      } else if (ev.kind === 'if') {
+        var bd2 = be && be.querySelector('[data-badge]');
+        if (bd2) { bd2.textContent = ev.cond ? 'rock!' : 'no rock'; bd2.className = 'badge ' + (ev.cond ? 'yes' : 'no'); }
+        await sleep(dur * .7);
+      } else if (ev.kind === 'color') {
+        var ant = el.pebble.querySelector('.ant'); if (ant) ant.setAttribute('fill', ev.c);
+        sfx.paint(); await sleep(dur * .4);
+      } else if (ev.kind === 'bump') {
+        var dx = E.DIRS[ev.d][0], dy = E.DIRS[ev.d][1];
+        placePebble(ev.x + dx * .38, ev.y + dy * .38); sfx.bump();
+        await sleep(dur * .45);
+        placePebble(ev.x, ev.y); el.pebble.classList.add('shake');
+        await sleep(dur * .8);
+      }
+    }
+    clearLive(); setRunning(false);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-badge]'), function (n) { n.textContent = ''; n.className = 'badge'; });
+    if (S.cancel) { resetBoard(); return; }
+    finish(res);
+  }
+  function paintCell(p) {
+    var c = el.board.querySelector('.pc[data-k="' + p.x + ',' + p.y + '"]');
+    if (c) c.setAttribute('fill', p.c);
+  }
+  function collectGem(x, y) {
+    var g = el.board.querySelector('.gem[data-k="' + x + ',' + y + '"]');
+    if (g) { g.classList.add('taken'); sfx.gem(); }
+  }
+
+  function finish(res) {
+    var L = cur(), msg;
+    if (res.result === 'win') {
+      el.pebble.classList.add('cheer'); sfx.win(); confetti();
+      var used = E.count(S.prog), n = calcStars(L, used);
+      var old = prefs.stars[L.id] || 0;
+      if (n > old) { prefs.stars[L.id] = n; save(); }
+      updateTopStars();
+      setSay(S.goalText, 'You did it!', 'good');
+      if (L.little) speak('You did it! Great job!');
+      setTimeout(function () { if (S.view === 'level' && S.level === L) showWin(L, used, n); }, reduce ? 200 : 1100);
+      return;
+    }
+    if (res.result === 'done') {
+      el.pebble.classList.add('cheer'); sfx.win();
+      setSay(S.goalText, 'Ta-da! What a picture. Change the plan and press Go to paint again.', 'good'); return;
+    }
+    S.fails++;
+    if (res.result === 'bump') msg = res.why === 'rock' ? 'Bonk! Pebble ran into a rock. Look at the path and try again.' : 'Whoops! Pebble walked off the grass. Check the plan and try again.';
+    else if (res.result === 'gems') msg = 'Pebble reached the flag but missed ' + res.missing + (res.missing === 1 ? ' gem' : ' gems') + '. Collect them all first!';
+    else if (res.result === 'toolong') msg = 'Pebble got tired from walking so long. Try a shorter plan.';
+    else msg = L.little ? 'Almost! Try again.' : "Pebble isn't at the flag yet. Look at where Pebble stopped and think about what comes next.";
+    if (res.result === 'bump') sfx.bump();
+    setSay(S.goalText, msg, 'warn');
+    if (L.little) speak(msg);
+    if (S.fails >= 2 && $('#hintBtn')) $('#hintBtn').classList.add('pulse');
+  }
+  function calcStars(L, used) {
+    var n;
+    if (L.debug || L.little) n = 3;
+    else n = used <= L.par ? 3 : (used <= L.par + 2 ? 2 : 1);
+    if (S.usedHint) n = Math.min(n, 2);
+    return n;
+  }
+
+  /* ---------- win modal + confetti ---------- */
+  function showWin(L, used, stars) {
+    var list = L.little ? LITTLE : NORMAL, idx = list.indexOf(L), nx = list[idx + 1];
+    var title = stars === 3 ? 'Perfect!' : (stars === 2 ? 'Great job!' : 'You did it!');
+    var note = '';
+    if (!L.little && !L.debug) note = stars < 3 ? 'You used ' + used + ' blocks. Can you do it with ' + L.par + '?' : 'You used ' + used + ' blocks. That is the best plan!';
+    if (L.debug) note = 'You found the bug and fixed it!';
+    if (S.usedHint && stars < 3 && !L.debug) note += ' (A hint was used.)';
+    var m = document.createElement('div'); m.className = 'modal'; m.id = 'modal';
+    m.innerHTML = '<div class="card" role="dialog" aria-label="Level complete">' + pebbleSVG(92) + '<h2>' + title + '</h2>' + starRow(stars, true) +
+      (note ? '<p>' + esc(note) + '</p>' : '') +
+      '<div class="acts">' + (stars < 3 && !L.little ? '<button class="btn" data-act="again">' + ICON.undo + ' Try again</button>' : '') +
+      (nx ? '<button class="btn primary" data-go="' + nx.id + '">Next level ' + ICON.play + '</button>' : '<button class="btn primary" data-act="home">' + (L.little ? 'All done! Back to the map' : 'You finished! Back to the map') + '</button>') +
+      (nx ? '<button class="btn" data-act="home">Map</button>' : '') + '</div></div>';
+    document.body.appendChild(m);
+    var f = m.querySelector('.btn.primary'); if (f) f.focus();
+  }
+  function closeModal() { var m = $('#modal'); if (m) m.remove(); }
+  function confetti() {
+    if (reduce) return;
+    var cols = ['#ff6f61', '#ffc928', '#35c7f0', '#23a455', '#7a5af5', '#e0407f'];
+    for (var i = 0; i < 36; i++) {
+      var c = document.createElement('div'); c.className = 'conf';
+      c.style.left = (Math.random() * 100) + 'vw'; c.style.background = cols[i % cols.length];
+      c.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
+      c.style.animationDelay = (Math.random() * .5) + 's';
+      document.body.appendChild(c);
+      (function (n) { setTimeout(function () { n.remove(); }, 3200); })(c);
+    }
+  }
+
+  /* ---------- hints ---------- */
+  function hint() {
+    var L = S.level; if (S.running || !L.hint) return;
+    var btn = $('#hintBtn'); if (btn) btn.classList.remove('pulse');
+    if (S.hintStage === 0) {
+      S.hintStage = 1;
+      setSay(S.goalText, L.hint, 'hintbox'); speak(L.hint);
+      var h = $('#hintBtn'); if (h) h.innerHTML = ICON.bulb + ' Show me';
+      return;
+    }
+    // Stage 2: place the first half of a best-known plan.
+    var sol = L.sol || L.fix; if (!sol) return;
+    S.usedHint = true;
+    var take = sol.length === 1 ? sol : sol.slice(0, Math.max(1, Math.ceil(sol.length / 2)));
+    if (L.debug) take = sol;
+    S.prog = withIds(take); S.active = [];
+    if (S.ran) resetBoard();
+    renderProgram();
+    setSay(S.goalText, L.debug ? 'Here is a fixed plan. Press Go and see!' : 'Pebble put some blocks in the plan. Can you finish it? A hint caps the stars at two.', 'hintbox');
+    var h2 = $('#hintBtn'); if (h2) h2.innerHTML = ICON.bulb + ' Hint';
+    S.hintStage = 0;
+  }
+
+  /* ---------- click router ---------- */
+  var resetArmed = false;
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var go = t.closest('[data-go]');
+    if (go) { closeModal(); sfx.tap(); openLevel(go.dataset.go); return; }
+    var pact = t.closest('[data-pact]');
+    if (pact && S.view === 'level') {
+      if (S.running) return;
+      var blk = pact.closest('.blk'), path = JSON.parse(blk.dataset.path), a = pact.dataset.pact;
+      if (a === 'del') removeAt(path); else bumpRepeat(path, a === 'inc' ? 1 : -1);
+      return;
+    }
+    var pal = t.closest('.pal');
+    if (pal && e.detail === 0 && S.view === 'level') { tapAdd(pal.dataset.t, pal.dataset.c); return; }  // keyboard activation
+    if (t.classList && t.classList.contains('zone') && S.view === 'level' && !S.running) {
+      var zp = JSON.parse(t.dataset.path);
+      if (!pathEq(zp, S.active)) { S.active = zp; renderProgram(); }
+      return;
+    }
+    var ac = t.closest('[data-act]');
+    if (!ac) return;
+    var act = ac.dataset.act;
+    if (act === 'home') { closeModal(); sfx.tap(); S.running = false; S.cancel = true; renderHome(); window.scrollTo(0, 0); }
+    else if (act === 'sound') {
+      prefs.sound = !prefs.sound; save(); if (!prefs.sound) stopSpeak(); else sfx.tap();
+      if (S.view === 'home') renderHome(); else $('#sndBtn').innerHTML = prefs.sound ? ICON.speaker : ICON.mute;
+    }
+    else if (act === 'go') runProgram();
+    else if (act === 'again') { closeModal(); resetBoard(); setSay(S.goalText, S.level.say || '', ''); }
+    else if (act === 'reset-pebble') { if (S.running) { S.cancel = true; } else { resetBoard(); setSay(S.goalText, S.level.say || '', ''); } }
+    else if (act === 'clear') {
+      if (S.running) return;
+      S.prog = S.level.prefill ? withIds(S.level.prefill) : []; S.active = [];
+      if (S.level.free) { /* clearing also wipes the picture */ }
+      resetBoard(); renderProgram(); setSay(S.goalText, S.level.say || '', '');
+    }
+    else if (act === 'hint') hint();
+    else if (act === 'read') speak(S.goalText + ' ' + (S.level.say || ''));
+    else if (act === 'speed') { S.fast = !S.fast; ac.setAttribute('aria-pressed', S.fast); ac.style.background = S.fast ? 'var(--sun)' : ''; }
+    else if (act === 'reset') {
+      var note = $('#resetNote');
+      if (!resetArmed) { resetArmed = true; ac.lastChild.textContent = ' Tap again to erase all stars'; if (note) note.textContent = 'This cannot be undone.'; }
+      else { resetArmed = false; prefs.stars = {}; save(); renderHome(); }
+    }
+  });
+  document.addEventListener('pointerdown', onDown);
+  app.addEventListener('click', function (e) {
+    // Studio: tap a square to move Pebble's starting spot
+    var sv = e.target.closest && e.target.closest('#board');
+    if (!sv || S.view !== 'level' || !S.level.free || S.running) return;
+    var r = sv.getBoundingClientRect(), L = S.level;
+    var vb = sv.viewBox.baseVal, scale = Math.min(r.width / vb.width, r.height / vb.height);
+    var ox = (r.width - vb.width * scale) / 2, oy = (r.height - vb.height * scale) / 2;
+    var cx = Math.floor((e.clientX - r.left - ox) / scale / C), cy = Math.floor((e.clientY - r.top - oy) / scale / C);
+    if (cx < 0 || cy < 0 || cx >= L.w || cy >= L.h) return;
+    S.studioStart = { x: cx, y: cy }; sfx.tap(); buildBoard();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  /* ---------- go ---------- */
+  renderHome();
+  window.__pebble = { E: E, S: S, openLevel: openLevel, run: runProgram, BYID: BYID };
+})();
+</script>
+
+</body></html>
